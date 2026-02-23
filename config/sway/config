@@ -1,0 +1,189 @@
+# --- DEFINIÇÕES BÁSICAS ---
+# Tecla Mod (Super/Windows)
+set $mod Mod4
+
+# Fontes (Pango é nativo e leve)
+font pango:monospace 10
+
+# 1. Atualiza as variáveis para o DBus e Systemd reconhecerem o Wayland/Sway
+exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway
+exec systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+
+# 2. Reinicia os portais (Garante que eles iniciem com as variáveis acima)
+exec killall -q xdg-desktop-portal xdg-desktop-portal-wlr
+exec /usr/libexec/xdg-desktop-portal-wlr &
+exec /usr/libexec/xdg-desktop-portal &
+
+# --- SAÍDAS (MONITORES) ---
+# Dica: Use 'swaymsg -t get_outputs' para ver os nomes exatos se der erro
+# Wallpaper nativo (MUITO mais leve que usar feh ou nitrogen)
+output HDMI-A-1 bg ~/Media/Imagens/Wallpaper/02.jpg fill
+output eDP-1 bg ~/Media/Imagens/Wallpaper/01.jpg fill
+
+# Posicionamento
+output eDP-1 position 0 0
+workspace 1 output eDP-1
+
+# --- INPUTS (TECLADO E MOUSE) ---
+# Layout ABNT2
+input "type:keyboard" {
+    xkb_layout br
+    xkb_variant abnt2
+    xkb_model abnt2
+}
+
+# Mouse/Touchpad (Sem aceleração para precisão em jogos/dev)
+input type:pointer {
+    accel_profile flat
+}
+
+# --- AUTOSTART ---
+# Gerenciamento de inatividade (Substitui xss-lock)
+# Bloqueia a tela em 5 min, desliga monitor em 10 min
+exec swayidle -w \
+    timeout 300 'swaylock -f -c 000000' \
+    timeout 600 'swaymsg "output * dpms off"' \
+    resume 'swaymsg "output * dpms on"' \
+    before-sleep 'swaylock -f -c 000000'
+
+# Network Manager Applet
+exec --no-startup-id nm-applet --indicator
+
+# Barra de status (Waybar é nativo e mais leve que polybar no wayland)
+exec --no-startup-id waybar
+
+# Notificações (Mako é o mais leve para Wayland)
+exec --no-startup-id mako
+
+# Polkit (Necessário para autenticação GUI)
+exec --no-startup-id /usr/libexec/polkit-gnome-authentication-agent-1
+
+# --- ATALHOS DE APLICATIVOS ---
+bindsym $mod+Return exec kitty
+bindsym $mod+a exec firefox
+# Se o Zen Browser for flatpak:
+# bindsym $mod+z exec flatpak run io.github.zen_browser.zen
+bindsym $mod+e exec kitty ranger
+bindsym $mod+s exec intellij-idea-community-edition
+bindsym $mod+g exec kitty nvim
+bindsym $mod+b exec kitty bluetuith
+bindsym $mod+w exec kitty nmtui
+bindsym $mod+t exec rofi -show drun -show-icons
+
+# --- ATALHOS DE SISTEMA ---
+bindsym $mod+q kill
+bindsym $mod+Shift+c reload
+bindsym $mod+Shift+e exec swaynag -t warning -m 'Sair do Sway?' -B 'Sim' 'swaymsg exit'
+
+# Menu de Power (crie esse script ou use o wlogout)
+bindsym $mod+u exec ~/.config/polybar/scripts/powermenu.sh
+
+# Printscreen (Salva em ~/Imagens com Data e Hora)
+bindsym Print exec grim | slurp ~/$(date +%Y-%m-%d_%H-%M-%S).png
+
+# Áudio (Via Wireplumber/Pipewire - Padrão Fedora)
+bindsym XF86AudioRaiseVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+
+bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+
+# Brilho (Requer: sudo dnf install brightnessctl)
+bindsym XF86MonBrightnessDown exec brightnessctl set 5%-
+bindsym XF86MonBrightnessUp exec brightnessctl set 5%+
+
+# --- NAVEGAÇÃO E JANELAS ---
+# Foco (Vim style)
+bindsym $mod+h focus left
+bindsym $mod+j focus down
+bindsym $mod+k focus up
+bindsym $mod+l focus right
+
+# Mover Janelas
+bindsym $mod+Shift+h move left
+bindsym $mod+Shift+j move down
+bindsym $mod+Shift+k move up
+bindsym $mod+Shift+l move right
+
+# Mover entre Monitores
+bindsym $mod+x move container to output next
+bindsym $mod+Shift+x move workspace to output next
+
+# Layouts
+bindsym $mod+p split h
+bindsym $mod+o split v
+bindsym $mod+f fullscreen toggle
+bindsym $mod+semicolon layout toggle split
+bindsym $mod+space floating toggle
+
+# Mouse flutuante (Arrastar com Mod)
+floating_modifier $mod
+
+# --- WORKSPACES ---
+# Definindo variáveis
+set $ws1 "1"
+set $ws2 "2"
+set $ws3 "3"
+set $ws4 "4"
+set $ws5 "5"
+set $ws6 "6"
+set $ws7 "7"
+set $ws8 "8"
+set $ws9 "9"
+set $ws10 "10"
+
+# Mudar para workspace
+bindsym $mod+1 workspace number $ws1
+bindsym $mod+2 workspace number $ws2
+bindsym $mod+3 workspace number $ws3
+bindsym $mod+4 workspace number $ws4
+bindsym $mod+5 workspace number $ws5
+bindsym $mod+6 workspace number $ws6
+bindsym $mod+7 workspace number $ws7
+bindsym $mod+8 workspace number $ws8
+bindsym $mod+9 workspace number $ws9
+bindsym $mod+0 workspace number $ws10
+
+# Mover container para workspace
+bindsym $mod+Shift+1 move container to workspace number $ws1
+bindsym $mod+Shift+2 move container to workspace number $ws2
+bindsym $mod+Shift+3 move container to workspace number $ws3
+bindsym $mod+Shift+4 move container to workspace number $ws4
+bindsym $mod+Shift+5 move container to workspace number $ws5
+bindsym $mod+Shift+6 move container to workspace number $ws6
+bindsym $mod+Shift+7 move container to workspace number $ws7
+bindsym $mod+Shift+8 move container to workspace number $ws8
+bindsym $mod+Shift+9 move container to workspace number $ws9
+bindsym $mod+Shift+0 move container to workspace number $ws10
+
+# --- VISUAL (PERFORMANCE) ---
+# Bordas finas e gaps pequenos (Equilíbrio entre beleza e espaço)
+default_border pixel 2
+default_floating_border pixel 2
+gaps inner 4
+gaps outer 4
+
+# Cores (Nord Theme - Baseado no seu config anterior)
+client.focused          #88c0d0 #4c566a #eceff4 #81a1c1 #4c566a
+client.focused_inactive #434c5e #3b4252 #d8dee9 #434c5e #3b4252
+client.unfocused        #434c5e #2e3440 #4c566a #3b4252 #2e3440
+client.urgent           #bf616a #bf616a #eceff4 #bf616a #bf616a
+client.placeholder      #000000 #3b4252 #d8dee9 #000000 #3b4252
+client.background       #2e3440
+
+# Modo Resize
+mode "resize" {
+    bindsym h resize shrink width 10 px or 10 ppt
+    bindsym j resize grow height 10 px or 10 ppt
+    bindsym k resize shrink height 10 px or 10 ppt
+    bindsym l resize grow width 10 px or 10 ppt
+
+    bindsym Left resize shrink width 10 px or 10 ppt
+    bindsym Down resize grow height 10 px or 10 ppt
+    bindsym Up resize shrink height 10 px or 10 ppt
+    bindsym Right resize grow width 10 px or 10 ppt
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+    bindsym $mod+r mode "default"
+}
+bindsym $mod+r mode "resize"
